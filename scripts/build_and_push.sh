@@ -1,5 +1,12 @@
-yarn build-frontend
-docker-compose down
-docker image rm rayray2002/monopoly
-docker build . -t rayray2002/monopoly
-docker push rayray2002/monopoly
+#!/bin/sh
+set -eu
+
+image_name="${IMAGE_NAME:-camp-monopoly-2026:local}"
+
+docker build --pull -t "${image_name}" .
+
+if [ "${PUSH_IMAGE:-false}" = "true" ]; then
+  docker push "${image_name}"
+else
+  echo "Built ${image_name}. Set PUSH_IMAGE=true and IMAGE_NAME=<registry/image:tag> to push it."
+fi

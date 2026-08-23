@@ -1,2 +1,4 @@
-docker pull rayray2002/monopoly
-docker-compose up -d
+#!/bin/sh
+set -eu
+
+docker compose up --build -d

@@ -26,27 +26,51 @@ yarn initdata
 yarn server
 ```
 ## Deployment
+
 ### Local
 ```bash
 yarn build-frontend
 yarn start
 ```
 
-### Docker
-#### Build and Push
+### Docker Compose (recommended)
+
+The current game operations use MongoDB transactions so that cash, linked large
+properties, and major-event updates cannot be partially written. MongoDB must
+therefore be either an Atlas cluster or a replica set. The included Compose file
+starts a persistent single-node replica set automatically.
+
 ```bash
-bash scripts/build_and_push.sh
+docker compose up --build -d
 ```
 
-#### Run
+The website is served at `http://localhost:2022`. The image always rebuilds the
+frontend from the checked-out source, so a stale `frontend/build` directory is
+not deployed.
+
+To use MongoDB Atlas instead, set `MONGODB_URI` to the Atlas connection string
+before starting Compose. Atlas already supports transactions.
+
+Check deployment health with:
+
 ```bash
-# Simple
-docker-compose up -d
-# Pull and Run
-bash scripts/run.sh
+curl http://localhost:2022/api/health
 ```
 
-#### Init
+`status: ok`, `connected: true`, and `transactionsSupported: true` are required
+before game operation begins.
+
+### Initialize game data
+
 ```bash
 bash scripts/initdb.sh
+```
+
+### Optional image registry push
+
+Set an explicit registry image and opt in to pushing it. The script no longer
+pushes to a previous maintainer's Docker Hub account.
+
+```bash
+IMAGE_NAME=your-registry/camp-monopoly:2026 PUSH_IMAGE=true bash scripts/build_and_push.sh
 ```

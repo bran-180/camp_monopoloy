@@ -1,29 +1,51 @@
-version: "3"
 services:
   monopoly-mongodb:
-    image: mongo
+    image: mongo:7
+    restart: unless-stopped
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     expose:
       - "27017"
-    networks:
-      - monopoly-mongodb
-  monopoly-web:
-    image: lin1214/camp_monopoly
-    expose:
-      - "2022"
-    depends_on:
-      - monopoly-mongodb
-    environment:
-      MONGO_URL: mongodb://monopoly-mongodb/monopoly
-      WEB_DOMAIN: eecamp-monopoly.ntuee.org
-    tty: true
-    stdin_open: true
-    networks:
-      - monopoly-web
+    volumes:
+      - monopoly-mongodb-data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try {
+            if (rs.status().ok === 1) { quit(0); }
+          } catch (error) {
+            try {
+              rs.initiate({_id: "rs0", members: [{_id: 0, host: "monopoly-mongodb:27017"}]});
+            } catch (initError) {}
+          }
+          quit(1);
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
 
-networks:
-  monopoly-mongodb:
-    external:
-      name: eeinfo
   monopoly-web:
-    external:
-      name: eeinfo
+    image: ${IMAGE_NAME:-camp-monopoly-2026:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_URL: ${REACT_APP_API_URL:-/api}
+        REACT_APP_WS_URL: ${REACT_APP_WS_URL:-}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-2022}:2022"
+    depends_on:
+      monopoly-mongodb:
+        condition: service_healthy
+    environment:
+      PORT: "2022"
+      WEB_DOMAIN: ${WEB_DOMAIN:-}
+      MONGODB_URI: ${MONGODB_URI:-}
+      MONGO_URL: ${MONGO_URL:-mongodb://monopoly-mongodb:27017/monopoly?replicaSet=rs0}
+
+volumes:
+  monopoly-mongodb-data:
