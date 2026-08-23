@@ -924,26 +924,30 @@ router.post("/goldenFruit", requireOperator, async (req, res) => {
 router
   .post("/add", requireOperator, async (req, res) => {
     const { id, dollar, jeff, jeffTeam } = req.body;
-    const team = await Team.findAndCheckValid(id);
-    const targetTeam = await Team.find({ id: jeffTeam });
+    const numericTeamId = Number(id);
+    const numericDollar = Number(dollar);
+    if (!Number.isInteger(numericTeamId) || !Number.isFinite(numericDollar)) {
+      return res.status(400).json({ error: "Select a valid team and enter a numeric amount" });
+    }
+    const team = await Team.findAndCheckValid(numericTeamId);
     if (!team) {
-      res.status(403).send();
-      console.log("Team not found");
-      return;
+      return res.status(404).json({ error: "Team not found" });
     }
 
     if (jeff) {
+      const targetTeam = await Team.findOne({ id: Number(jeffTeam) });
+      if (!targetTeam) return res.status(404).json({ error: "Target team not found" });
       req.io.emit("broadcast", {
         title: "劫富卡發動",
         description: `第${jeffTeam}小隊遭到劫富！！`,
       });
       await Team.findOneAndUpdate(
-        { id: jeffTeam },
-        { money: targetTeam[0].money * 0.75 }
+        { id: Number(jeffTeam) },
+        { money: targetTeam.money * 0.75 }
       );
     }
 
-    await updateTeam(id, dollar, req.io, true);
+    await updateTeam(numericTeamId, numericDollar, req.io, true);
     // if (dollar < 0) {
     //   req.io.emit("broadcast", {
     //     title: "扣錢",
@@ -971,9 +975,12 @@ router.post("/series", requireOperator, async (req, res) => {
 });
 
 router.post("/rob", requireOperator, async (req, res) => {
-  const { id } = req.body;
-  const team = await Team.find({ id: id });
+  const id = Number(req.body.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: "Select a valid team" });
+  const team = await Team.findOne({ id });
+  if (!team) return res.status(404).json({ error: "Team not found" });
   const teams = await Team.find().sort({ money: 1 });
+  if (teams.length === 0) return res.status(404).json({ error: "No teams found" });
   const lands = uniqueOwnedProperties(
     await Land.find({ owner: teams[0].id, level: 1 })
   );
@@ -981,16 +988,17 @@ router.post("/rob", requireOperator, async (req, res) => {
   if (lands.length === 0) {
     req.io.emit("broadcast", {
       title: "趁火打劫發動",
-      description: `${team[0].teamname}使用了趁火打劫，但${teams[0].teamname}逃過一劫...`,
+      description: `${team.teamname}使用了趁火打劫，但${teams[0].teamname}逃過一劫...`,
     });
+    return res.status(200).json({ building: null, message: "No eligible property to rob" });
   } else {
     const index = Math.floor(Math.random() * lands.length);
     await updateLinkedLandState(lands[index].id, { owner: id });
     req.io.emit("broadcast", {
       title: "趁火打劫發動",
-      description: `${team[0].teamname}使用了趁火打劫, 搶走${teams[0].teamname}的${lands[index].name}, 2ㄏ2ㄏ`,
+      description: `${team.teamname}使用了趁火打劫, 搶走${teams[0].teamname}的${lands[index].name}, 2ㄏ2ㄏ`,
     });
-    res.json({ building: lands[index].id }).status(200);
+    return res.status(200).json({ building: lands[index].id });
   }
 });
 
@@ -1083,12 +1091,19 @@ const calcTransfer = async (from, to, amount, isEstate) => {
 };
 
 router.post("/transfer", requireOperator, async (req, res) => {
-  const { from, to, IsEstate, dollar } = req.body;
+  const from = Number(req.body.from);
+  const to = Number(req.body.to);
+  const dollar = Number(req.body.dollar);
+  const isEstate = req.body.IsEstate === true;
+  if (!Number.isInteger(from) || !Number.isInteger(to) || !Number.isFinite(dollar) || dollar <= 0) {
+    return res.status(400).json({ error: "Select two teams and enter a positive amount" });
+  }
   //update team status
-  await Team.findAndCheckValid(from);
-  await Team.findAndCheckValid(to);
+  const fromTeam = await Team.findAndCheckValid(from);
+  const toTeam = await Team.findAndCheckValid(to);
+  if (!fromTeam || !toTeam) return res.status(404).json({ error: "Team not found" });
 
-  const data = await calcTransfer(from, to, dollar, IsEstate);
+  const data = await calcTransfer(from, to, dollar, isEstate);
   if (!data) {
     console.log("Transfer failed");
     res.status(403).send("Transfer failed");
@@ -1101,12 +1116,15 @@ router.post("/transfer", requireOperator, async (req, res) => {
   console.log("in transfer");
 });
 
-router.get("/transfer", async (req, res) => {
-  let from = req.query.from;
-  let to = req.query.to;
-  let IsEstate = req.query.IsEstate;
-  let dollar = req.query.dollar;
-  const data = await calcTransfer(from, to, dollar, IsEstate);
+router.get("/transfer", requireOperator, async (req, res) => {
+  const from = Number(req.query.from);
+  const to = Number(req.query.to);
+  const dollar = Number(req.query.dollar);
+  const isEstate = String(req.query.IsEstate).toLowerCase() === "true";
+  if (!Number.isInteger(from) || !Number.isInteger(to) || !Number.isFinite(dollar) || dollar <= 0) {
+    return res.status(400).json({ error: "Select two teams and enter a positive amount" });
+  }
+  const data = await calcTransfer(from, to, dollar, isEstate);
   console.log(data);
   if (data !== null) res.json(data).status(200);
   else res.status(403).send();
@@ -1252,12 +1270,17 @@ router.post("/exchange", requireOperator, async (req, res) => {
 });
 
 router.post("/shipRepair", requireOperator, async (req, res) => {
-  const { teamId } = req.body;
-  console.log(teamId);
-  const team = await Team.find({ id: teamId });
-  team[0].dice = 2;
-  await team[0].save();
-  res.json("Success").status(200);
+  const teamId = Number(req.body.teamId);
+  if (!Number.isInteger(teamId)) {
+    return res.status(400).json({ error: "Select a valid team" });
+  }
+  const team = await Team.findOneAndUpdate(
+    { id: teamId },
+    { dice: 2 },
+    { new: true }
+  );
+  if (!team) return res.status(404).json({ error: "Team not found" });
+  return res.status(200).json({ message: "Ship repaired", teamId, dice: team.dice });
 });
 
 router.get("/allEffects", async (req, res) => {
@@ -1328,10 +1351,11 @@ router
     const data = await Broadcast.find({}).sort({ createdAt: -1 });
     res.json(data).status(200);
   })
-  .delete("/broadcast/:createdAt", async (req, res) => {
+  .delete("/broadcast/:createdAt", requireAdmin, async (req, res) => {
     const { createdAt } = req.params;
     const data = await Broadcast.findOneAndDelete({ createdAt });
-    res.json(data).status(200);
+    if (!data) return res.status(404).json({ error: "Announcement not found" });
+    return res.status(200).json(data);
   });
 
 router.get("/notifications", async (req, res) => {

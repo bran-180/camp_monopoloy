@@ -1,34 +1,36 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Box,
   Typography,
   FormControl,
   Container,
-  InputLabel,
-  MenuItem,
-  Select,
   Button,
   Snackbar,
   Alert,
 } from "@mui/material";
-import RoleContext from "../useRole";
 import TeamSelect from "../TeamSelect";
 import ConstructionIcon from "@mui/icons-material/Construction";
 import axios from "../axios";
-import { useNavigate } from "react-router-dom";
 
 const SetDice = () => {
   const [team, setTeam] = useState(-1);
   const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
+  const [error, setError] = useState("");
 
   const handleTeam = (team) => {
     setTeam(team);
   };
 
   const handleClick = async () => {
-    const payload = { teamId: team };
-    await axios.post("/shipRepair", payload);
+    try {
+      const payload = { teamId: team };
+      await axios.post("/shipRepair", payload);
+      setError("");
+      setOpen(true);
+    } catch (requestError) {
+      setError(requestError.response?.data?.error || "Unable to repair the ship.");
+      setOpen(true);
+    }
   };
 
   return (
@@ -72,8 +74,8 @@ const SetDice = () => {
         autoHideDuration={2000}
         sx={{ marginBottom: 10 }}
       >
-        <Alert severity="success" variant="filled">
-          Successfully Repaired
+        <Alert severity={error ? "error" : "success"} variant="filled">
+          {error || "Successfully repaired"}
         </Alert>
       </Snackbar>
     </Container>

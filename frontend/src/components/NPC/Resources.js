@@ -194,9 +194,10 @@ const Resources = () => {
                   disabled={team === -1 || resourceId === -1 || Number(number) <= 0}
                   onClick={handleClick}
                   fullWidth
+                  startIcon={<SendIcon />}
                   sx={{ marginTop: 2 }}
                 >
-                  <SendIcon/>
+                  Complete Bitcoin trade
                 </Button>
               </FormControl>
             </Box>
@@ -298,9 +299,10 @@ const Resources = () => {
                 disabled={team === -1 || resourceId === -1 || Number(number) <= 0}
                 onClick={handleControlClick}
                 fullWidth
+                startIcon={<SendIcon />}
                 sx={{ marginTop: 2 }}
               >
-                <SendIcon />
+                Apply Bitcoin correction
               </Button>
             </FormControl>
           </Box>

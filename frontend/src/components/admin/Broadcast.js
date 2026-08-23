@@ -10,7 +10,8 @@ import {
   Box,
   Button,
   FormControl,
-  // Alert,
+  Alert,
+  Snackbar,
 } from "@mui/material";
 // import Loading from "../Loading";
 import RoleContext from "../useRole";
@@ -20,11 +21,28 @@ const Broadcast = () => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [level, setLevel] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState({ open: false, severity: "success", text: "" });
   const { role } = useContext(RoleContext);
   const navigate = useNavigate();
 
   const handleClick = async () => {
-    await axios.post("/broadcast", { title, description, level });
+    if (submitting || !title.trim() || !description.trim()) return;
+    setSubmitting(true);
+    try {
+      await axios.post("/broadcast", { title: title.trim(), description: description.trim(), level });
+      setTitle("");
+      setDescription("");
+      setMessage({ open: true, severity: "success", text: "Announcement published." });
+    } catch (error) {
+      setMessage({
+        open: true,
+        severity: "error",
+        text: error.response?.data?.error || "Unable to publish the announcement.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   useEffect(() => {
@@ -89,11 +107,22 @@ const Broadcast = () => {
             <MenuItem value={10}>NPC</MenuItem>
             <MenuItem value={100}>Admin</MenuItem>
           </Select>
-          <Button disabled={!title || !description} onClick={handleClick}>
-            Submit
+          <Button
+            variant="contained"
+            disabled={!title.trim() || !description.trim() || submitting}
+            onClick={handleClick}
+          >
+            {submitting ? "Publishing…" : "Submit"}
           </Button>
         </FormControl>
       </Box>
+      <Snackbar
+        open={message.open}
+        autoHideDuration={4000}
+        onClose={() => setMessage((state) => ({ ...state, open: false }))}
+      >
+        <Alert severity={message.severity}>{message.text}</Alert>
+      </Snackbar>
     </Container>
   );
 };

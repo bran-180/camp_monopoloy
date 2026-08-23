@@ -29,7 +29,7 @@ const colors = {
 
 const PropertyCard = ({
   id,
-  ref,
+  cardRef,
   type,
   area,
   name,
@@ -127,7 +127,7 @@ const PropertyCard = ({
         elevation={2}
         key={id}
         id={id}
-        ref={ref}
+        ref={cardRef}
         sx={{
           borderLeft: 10,
           borderColor: colorData,

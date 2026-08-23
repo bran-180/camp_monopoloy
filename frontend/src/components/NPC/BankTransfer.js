@@ -215,9 +215,10 @@ const BankTransfer = () => {
             disabled={amount === 0 || targetTeam === -1}
             onClick={handleClick}
             fullWidth
+            startIcon={<SendIcon />}
             sx={{ marginTop: 1 }}
           >
-            <SendIcon />
+            Complete bank transfer
           </Button>
         </FormControl>
 
@@ -280,8 +281,9 @@ const BankTransfer = () => {
                 disabled={targetBankTeam === -1 || bankAmount === ""}
                 onClick={handleBankClick}
                 fullWidth
+                startIcon={<SendIcon />}
               >
-                <SendIcon />
+                Apply bank correction
               </Button>
             </Box>
           </FormControl>

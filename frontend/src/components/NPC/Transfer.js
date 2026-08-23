@@ -624,9 +624,10 @@ const Transfer = () => {
             disabled={!(from && to && amount) || from === to}
             onClick={handleClick}
             fullWidth
+            startIcon={<SendIcon />}
             sx={{ marginTop: 1 }}
           >
-            <SendIcon />
+            Submit transfer
           </Button>
         </FormControl>
         {building !== -1 ? <PreviewBuilding /> : null}

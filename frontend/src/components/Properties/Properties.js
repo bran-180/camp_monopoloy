@@ -49,7 +49,7 @@ const Properties = () => {
   }, [id, scrolled, refs]);
 
   const cardComponents = buildings.map((item) => (
-    <PropertyCard key={item.id} {...item} ref={refs[item.id]} />
+    <PropertyCard key={item.id} {...item} cardRef={refs[item.id]} />
   ));
 
   if (buildings.length === 0) {
